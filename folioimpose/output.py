@@ -28,6 +28,13 @@ def preflight(job):
                     if not trim_fits(placement, signature.stock):
                         page = placement.slot.number
                         issues.append(Finding(signature.number, f"Sheet {sheet.number} {side} {placement.panel}: page {page} trim exceeds the printable panel"))
+        for ticket in job.open_objections(signature.number):
+            issues.append(Finding(
+                signature.number,
+                f"Open objection #{ticket.id} at {ticket.label} "
+                f"(page {ticket.page_id}, raised revision {ticket.raised_revision}); "
+                f"close the proof ticket against the current recheck revision to release signing and export",
+            ))
     return tuple(issues)
 
 

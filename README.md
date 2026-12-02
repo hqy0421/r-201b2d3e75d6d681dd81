@@ -17,6 +17,45 @@ A graphical desktop is required for the app. The tests run without a display or 
 4. Sign signature 1 again, review **Preflight**, then choose **Export press package**. The resulting ZIP contains artwork in `imposed.ps` and the associated signed geometry in `manifest.json`. Save the working state with **Save as** and reopen the JSON project later.
 5. The alternate material `samples/wide-tide-map-r3.json` exceeds its printable panel and causes preflight to block approval and export. **Paper & fold** lets you change dimensions, edge allowance, device turnover and signature capacity.
 
+## Proof objections (校对单)
+
+A proofreader who finds a problem at a specific face page position raises an
+objection from the **Objections** dialog (or by clicking a panel on the sheet
+canvas and choosing **Raise objection…**). The ticket pins the raise-time
+印张位置 — signature, sheet, side and panel (for example `Sheet 2 front right`,
+which is logical page 3) — together with the page revision then seated there
+and the reporter's note.
+
+- Every **open** objection blocks **signing that signature** (`Job.sign`) and
+  **exporting the press package** (`preflight`/`export_job`); the findings
+  appear in **Preflight**. Other signatures are unaffected and can still be
+  signed. Two tickets on different positions of the same signature gate
+  independently: closing one leaves the other blocking.
+- Closing is a re-check attestation bound to an explicit 复校版 revision
+  (`Job.close_objection(ticket, revision, checker)`). The bound revision must
+  still be the revision currently at the pinned position. If a second page
+  replacement happens before closing (for example `p03` r1 → r2 → r3), a
+  close citing the stale `r2` is rejected with `ValueError` and the ticket
+  stays open; only the current revision (`r3`) releases it.
+- Each ticket is retained in the project JSON (`objections`) and survives
+  **Save as** / reopen. Its record carries both the raise-time sheet position
+  (`position`/`label`/`raised_revision`) and the actual close revision
+  (`closed_revision`/`closed_by`). Projects written by the baseline without
+  the field load as an empty objection history.
+
+```python
+from folioimpose.job import Job
+
+job = Job.read("samples/field-notes.json")
+ticket = job.raise_objection(1, 2, "front", "right", "Lin Proof", "Tide wording wrong")
+job.sign(1, "Proofreader")          # ValueError: open objection #1 blocks signature 1
+job.sign(2, "Proofreader 2")       # signature 2 still signs
+
+job.replace_page("p03", Page.read(json.load(open("samples/tide-window-r2.json"))))
+job.close_objection(ticket.id, "r2", "Ivo Proof")   # binds the rechecked revision
+job.sign(1, "Proofreader 1")       # released
+```
+
 ## Project and press conventions
 
 - V1 JSON projects embed the logical pages, current stock, signed history and the active approval digests. `samples/field-notes-v1-proof-history.json` is a V1 fixture with an active signature 2 proof and a superseded signature 1 proof after changing p03 to r2.

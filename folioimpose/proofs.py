@@ -6,6 +6,7 @@ import json
 
 from .imposition import Signature, Stock, impose_signature, validate_capacity
 from .manuscript import identifier, read_pages
+from .objections import Objection, SheetPosition, ProofTicket, ReviewTicket  # re-exported
 
 
 def canonical(data):
